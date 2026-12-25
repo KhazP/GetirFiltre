@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { processCards } from './card-manipulator';
+import { hideCard, processCards } from './card-manipulator';
 // The real adapter, not a stub: processCards gained a platform parameter when
 // TGO support landed, and testing against the actual Getir adapter is what
 // keeps these cases honest about the code that ships.
@@ -104,5 +104,27 @@ describe('processCards', () => {
     expect(hiddenCount).toBe(1);
     expect(isHiding(plainCard.element)).toBe(true);
     expect(isHiding(promoCard.element)).toBe(false);
+  });
+
+  it('has filtered cards hidden by the time the pass returns', () => {
+    const card = createCard({ slug: 'far', distance: 6.3 });
+
+    processCards([card], settings({ maxDistance: 5 }), getirAdapter);
+
+    expect(card.element.classList.contains(CSS_CLASSES.HIDDEN)).toBe(true);
+  });
+
+  it('lets a card the user just blocked finish fading', () => {
+    const card = createCard({ slug: 'clicked' });
+    hideCard(card.hideTarget);
+
+    processCards([card], settings({ blockedRestaurants: ['clicked'] }), getirAdapter);
+
+    expect(card.element.classList.contains(CSS_CLASSES.HIDDEN)).toBe(false);
+
+    const end = new Event('transitionend') as Event & { propertyName: string };
+    end.propertyName = 'opacity';
+    card.element.dispatchEvent(end);
+    expect(card.element.classList.contains(CSS_CLASSES.HIDDEN)).toBe(true);
   });
 });

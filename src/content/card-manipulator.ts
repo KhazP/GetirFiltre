@@ -47,13 +47,15 @@ export function injectBlockButton(card: RestaurantCard, adapter: PlatformAdapter
             timestamp: Date.now(),
         });
 
-        await storage.blockRestaurant(card.key, card.name);
-        sendTelemetryEvent('ext_block_added');
-
+        // Start the fade before saving: saving re-runs the filters, which hide
+        // without one and only leave alone a card that is already fading.
         hideCard(card.hideTarget);
 
         // Search results also list the restaurant's menu items
         adapter.hideRelated?.(card.slug, hideCard);
+
+        await storage.blockRestaurant(card.key, card.name);
+        sendTelemetryEvent('ext_block_added');
 
         console.log(`[GetirFiltre] Blocked: ${card.name} (${card.key})`);
     });
@@ -70,6 +72,7 @@ export function injectBlockButton(card: RestaurantCard, adapter: PlatformAdapter
 export function hideCard(element: HTMLElement): void {
     if (element.classList.contains(CSS_CLASSES.HIDDEN)) return;
 
+    element.classList.add(CSS_CLASSES.HIDING);
     element.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
     element.style.opacity = '1';
     element.style.transform = 'scale(1)';
@@ -81,11 +84,12 @@ export function hideCard(element: HTMLElement): void {
     element.style.transform = 'scale(0.95)';
 
     const onTransitionEnd = (e: TransitionEvent) => {
-        if (e.propertyName === 'opacity') {
-            element.classList.add(CSS_CLASSES.HIDDEN);
-            element.style.removeProperty('transition');
-            element.style.removeProperty('opacity');
-            element.style.removeProperty('transform');
+        // Children fade too, and their events bubble up to the card
+        if (e.target === element && e.propertyName === 'opacity') {
+            // showCard may have brought the card back in the meantime
+            if (element.classList.contains(CSS_CLASSES.HIDING)) {
+                hideNow(element);
+            }
             element.removeEventListener('transitionend', onTransitionEnd);
         }
     };
@@ -93,10 +97,19 @@ export function hideCard(element: HTMLElement): void {
 }
 
 /**
+ * Hide a card at once. Filter passes use this: they can hide hundreds of cards,
+ * and the badge counts them as soon as the pass returns.
+ */
+function hideNow(element: HTMLElement): void {
+    showCard(element);
+    element.classList.add(CSS_CLASSES.HIDDEN);
+}
+
+/**
  * Show a previously hidden card
  */
 export function showCard(element: HTMLElement): void {
-    element.classList.remove(CSS_CLASSES.HIDDEN);
+    element.classList.remove(CSS_CLASSES.HIDDEN, CSS_CLASSES.HIDING);
     element.style.removeProperty('transition');
     element.style.removeProperty('opacity');
     element.style.removeProperty('transform');
@@ -175,7 +188,10 @@ export function processCards(
         markProcessed(card.element);
 
         if (shouldHideCard(card, settings)) {
-            hideCard(card.hideTarget);
+            // A card the user just blocked is fading out; let it finish
+            if (!card.hideTarget.classList.contains(CSS_CLASSES.HIDING)) {
+                hideNow(card.hideTarget);
+            }
             hiddenCount++;
             return;
         }
