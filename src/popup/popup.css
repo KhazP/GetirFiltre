@@ -1,0 +1,18 @@
+/* ===== Chrome Extension Popup Sizing =====
+ * Chrome sizes the popup window to body.scrollWidth.
+ * If ANY child overflows, Chrome makes the window wider.
+ * Fix: clamp #root with max-width + overflow:hidden so
+ * overflowing children never increase body.scrollWidth.
+ */
+html,
+body {
+    width: 320px;
+    max-width: 320px;
+}
+
+#root {
+    width: 320px;
+    max-width: 320px;
+    min-height: 400px;
+    overflow: hidden;
+}
