@@ -11,8 +11,8 @@ class StorageService {
     async getSettings(): Promise<UserSettings> {
         try {
             const [syncResult, localResult] = await Promise.all([
-                this.getSync<any>(STORAGE_KEYS.SETTINGS),
-                this.getLocal<any>(STORAGE_KEYS.SETTINGS),
+                this.getSync<Partial<UserSettings>>(STORAGE_KEYS.SETTINGS),
+                this.getLocal<Partial<UserSettings>>(STORAGE_KEYS.SETTINGS),
             ]);
 
             const merged: UserSettings = {
@@ -82,7 +82,8 @@ class StorageService {
         const settings = await this.getSettings();
         settings.blockedRestaurants = settings.blockedRestaurants.filter(s => s !== key);
 
-        const { [key]: _removed, ...remainingNames } = settings.blockedNames;
+        const remainingNames = { ...settings.blockedNames };
+        delete remainingNames[key];
         settings.blockedNames = remainingNames;
 
         return this.saveSettings(settings);
