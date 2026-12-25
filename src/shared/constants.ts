@@ -17,6 +17,7 @@ export const STORAGE_KEYS = {
  */
 export const CSS_CLASSES = {
     HIDDEN: 'getirfiltre-hidden',
+    HIDING: 'getirfiltre-hiding',
     PROCESSED: 'getirfiltre-processed',
     BLOCK_BUTTON: 'getirfiltre-block-btn',
     BLOCK_BUTTON_CONTAINER: 'getirfiltre-btn-container',

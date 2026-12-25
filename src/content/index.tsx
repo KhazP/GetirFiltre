@@ -148,8 +148,11 @@ function debounce<T extends (...args: unknown[]) => void>(fn: T, ms: number): T 
     }) as T;
 }
 
+/** Hidden, or fading out after a block click */
+const HIDDEN_CARDS = `.${CSS_CLASSES.HIDDEN}, .${CSS_CLASSES.HIDING}`;
+
 function showAllHiddenCards(): number {
-    const hidden = document.querySelectorAll<HTMLElement>(`.${CSS_CLASSES.HIDDEN}`);
+    const hidden = document.querySelectorAll<HTMLElement>(HIDDEN_CARDS);
     hidden.forEach((element) => showCard(element));
     return hidden.length;
 }
@@ -194,7 +197,7 @@ function runFilter(includeProcessed = false): void {
         }
     }
 
-    totalHiddenCount = document.querySelectorAll(`.${CSS_CLASSES.HIDDEN}`).length;
+    totalHiddenCount = document.querySelectorAll(HIDDEN_CARDS).length;
     sendBadgeUpdate();
 }
 
