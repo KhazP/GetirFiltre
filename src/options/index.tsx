@@ -2,8 +2,18 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import SettingsPage from '../popup/components/SettingsPage';
 import { useSettings } from '../popup/hooks/useSettings';
-import { DEFAULT_SETTINGS } from '../shared/types';
+import { DEFAULT_SETTINGS, UserSettings } from '../shared/types';
 import '../popup/index.css';
+
+// File System Access API: not in TypeScript's DOM lib
+type SaveFilePickerWindow = {
+    showSaveFilePicker(options: {
+        suggestedName: string;
+        types: { description: string; accept: Record<string, string[]> }[];
+    }): Promise<{
+        createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>;
+    }>;
+};
 
 function OptionsApp() {
     const {
@@ -34,7 +44,7 @@ function OptionsApp() {
 
         try {
             // Use File System Access API for native Save dialog
-            const handle = await (window as any).showSaveFilePicker({
+            const handle = await (window as unknown as SaveFilePickerWindow).showSaveFilePicker({
                 suggestedName: suggestedName,
                 types: [{
                     description: 'JSON Files',
@@ -45,9 +55,9 @@ function OptionsApp() {
             const writable = await handle.createWritable();
             await writable.write(jsonString);
             await writable.close();
-        } catch (err: any) {
+        } catch (err) {
             // User cancelled or API not supported
-            if (err.name !== 'AbortError') {
+            if ((err as Error).name !== 'AbortError') {
                 console.error('[GetirFiltre] Export failed:', err);
                 // Fallback to anchor download
                 const blob = new Blob([jsonString], { type: 'application/json' });
@@ -63,7 +73,7 @@ function OptionsApp() {
         }
     };
 
-    const handleImport = async (importedSettings: any) => {
+    const handleImport = async (importedSettings: UserSettings) => {
         await replaceSettings(importedSettings);
     };
 
